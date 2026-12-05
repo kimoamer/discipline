@@ -8,20 +8,24 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 
-def require_open_payroll(employee, day):
+def require_open_payroll(employee, day, *, for_update=False):
     if "hris" in frappe.get_installed_apps():
         from hris.ipayroll.attendance_guard import require_open_period
-        require_open_period(employee, day)
+        if for_update:
+            require_open_period(employee, day, for_update=True)
+        else:
+            require_open_period(employee, day)
     # Additional Salary is consumed by the payroll dates, even when HRIS
     # attendance coverage differs from the payroll calendar.
-    if frappe.db.exists("Salary Slip", {
-        "employee": employee, "docstatus": 1,
-        "start_date": ["<=", day], "end_date": [">=", day],
-    }):
+    filters = {"employee": employee, "docstatus": 1,
+               "start_date": ["<=", day], "end_date": [">=", day]}
+    slip = (frappe.db.get_value("Salary Slip", filters, "name", for_update=True)
+            if for_update else frappe.db.exists("Salary Slip", filters))
+    if slip:
         frappe.throw(_("Payroll is already submitted. Correct through the payroll adjustment process."))
 
 
-def validate_deduction(incident):
+def validate_deduction(incident, *, for_update=False):
     if not frappe.db.exists("DocType", "Additional Salary"):
         frappe.throw(_("HRMS payroll is required for an automatic deduction."))
     settings = frappe.get_single("Discipline Settings")
@@ -39,15 +43,20 @@ def validate_deduction(incident):
         period = frappe.get_doc("Payroll Period", incident.payroll_period)
         if period.company != incident.company or not getdate(period.start_date) <= day <= getdate(period.end_date):
             frappe.throw(_("Payroll Period must cover the incident date and company."))
-    require_open_payroll(incident.employee, day)
-    if frappe.db.exists("DocType", "Attendance Penalty Record") and frappe.db.exists(
+    require_open_payroll(incident.employee, day, for_update=for_update)
+    def exists_current(doctype, filters):
+        if for_update:
+            return frappe.db.get_value(doctype, filters, "name", for_update=True)
+        return frappe.db.exists(doctype, filters)
+
+    if frappe.db.exists("DocType", "Attendance Penalty Record") and exists_current(
         "Attendance Penalty Record", {
             "employee": incident.employee, "penalty_date": day,
             "status": ["in", ["Pending", "Applied"]], "penalty_days": [">", 0],
         }
     ):
         frappe.throw(_("Attendance already has a financial penalty on this date. HR must reconcile the two decisions before booking."))
-    if frappe.db.exists("DocType", "Attendance") and frappe.db.exists("Attendance", {
+    if frappe.db.exists("DocType", "Attendance") and exists_current("Attendance", {
         "employee": incident.employee, "attendance_date": day, "docstatus": 1, "status": "Absent",
     }):
         frappe.throw(_("Absence may already reduce payroll. Review the attendance effect before booking a disciplinary deduction."))
@@ -66,14 +75,24 @@ def validate_deduction(incident):
     return amount
 
 
+def _lock_employee(incident):
+    employee = frappe.db.get_value("Employee", incident.employee,
+        ["name", "company"], as_dict=True, for_update=True)
+    if not employee or employee.company != incident.company:
+        frappe.throw(_("Employee company changed or employee no longer exists."))
+
+
 def book_deduction(incident):
-    # Reference lookup prevents an interrupted/repeated hook from booking twice.
-    existing = frappe.get_all("Additional Salary", filters={
+    # Same lock as HRIS's Salary Slip review boundary. The source reference
+    # is checked under the current transaction, not a stale snapshot.
+    _lock_employee(incident)
+    existing = frappe.db.get_values("Additional Salary", {
         "ref_doctype": incident.doctype, "ref_docname": incident.name, "docstatus": ["!=", 2],
-    }, fields=["name", "docstatus", "employee", "company", "salary_component", "payroll_date", "amount"])
+    }, ["name", "docstatus", "employee", "company", "salary_component", "payroll_date", "amount"],
+        as_dict=True, for_update=True)
     if len(existing) > 1:
         frappe.throw(_("Multiple payroll entries reference this incident. Resolve before proceeding."))
-    amount = validate_deduction(incident)
+    amount = validate_deduction(incident, for_update=True)
     if existing:
         row = existing[0]
         if (row.docstatus != 1 or row.employee != incident.employee
@@ -100,10 +119,11 @@ def book_deduction(incident):
 def cancel_deduction(incident):
     if not incident.additional_salary_ref:
         return
+    _lock_employee(incident)
     doc = frappe.get_doc("Additional Salary", incident.additional_salary_ref, for_update=True)
     if doc.ref_doctype != incident.doctype or doc.ref_docname != incident.name or doc.employee != incident.employee:
         frappe.throw(_("Payroll reference does not belong to this incident."))
-    require_open_payroll(incident.employee, doc.payroll_date)
+    require_open_payroll(incident.employee, doc.payroll_date, for_update=True)
     if doc.docstatus == 1:
         doc.flags.ignore_permissions = True
         doc.cancel()

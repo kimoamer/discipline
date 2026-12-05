@@ -32,6 +32,7 @@ class Checks(unittest.TestCase):
         f.get_single = Mock(return_value=types.SimpleNamespace(
             require_payroll_period_selection=0, deduction_days_divisor=30))
         f.get_all = Mock(return_value=[])
+        f.db.get_values.return_value = []
         f.get_doc = Mock()
         f.throw = Mock(side_effect=ValueError("rejected"))
 
@@ -52,19 +53,43 @@ class Checks(unittest.TestCase):
         with self.assertRaises(ValueError):
             payroll.validate_deduction(self.inc)
 
+    def booking_setup(self):
+        f.db.get_value.side_effect = [
+            types.SimpleNamespace(name="E", company="A"),
+            "Deduction", None, None, None,
+            types.SimpleNamespace(base=9000, name="SSA"),
+        ]
+
     def test_booking_failure_is_not_swallowed(self):
+        self.booking_setup()
         f.get_doc.return_value.submit.side_effect = RuntimeError("submit")
         with self.assertRaisesRegex(RuntimeError, "submit"):
             payroll.book_deduction(self.inc)
         self.inc.db_set.assert_not_called()
 
     def test_booked_entry_uses_native_additional_salary_without_overwrite(self):
+        self.booking_setup()
         payroll.book_deduction(self.inc)
         payload = f.get_doc.call_args.args[0]
         self.assertEqual(payload["amount"], 300)
         self.assertEqual(payload["overwrite_salary_structure_amount"], 0)
         self.assertEqual(payload["ref_docname"], "INC")
         f.get_doc.return_value.submit.assert_called_once()
+
+    def test_lock_rejects_changed_company(self):
+        f.db.get_value.side_effect = None
+        f.db.get_value.return_value = types.SimpleNamespace(name="E", company="B")
+        with self.assertRaises(ValueError):
+            payroll.book_deduction(self.inc)
+        f.db.get_values.assert_not_called()
+        f.get_doc.assert_not_called()
+
+    def test_locked_booking_checks_current_payroll(self):
+        f.db.get_value.side_effect = [types.SimpleNamespace(name="E", company="A"), "Deduction", "SAL"]
+        with self.assertRaises(ValueError):
+            payroll.book_deduction(self.inc)
+        self.assertTrue(f.db.get_value.call_args.kwargs["for_update"])
+        f.get_doc.assert_not_called()
 
     def test_zero_final_decision_not_replaced(self):
         p = ROOT / "discipline/doctype/disciplinary_incident/disciplinary_incident.py"
