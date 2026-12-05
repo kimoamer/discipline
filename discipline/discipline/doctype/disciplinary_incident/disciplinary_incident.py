@@ -1,10 +1,22 @@
 import frappe
+from frappe import _
+from discipline.payroll import validate_deduction, require_open_payroll, book_deduction, cancel_deduction
 from frappe.model.document import Document
 from frappe.utils import add_months, getdate, flt
 
 class DisciplinaryIncident(Document):
     def validate(self):
         self.check_duplicate()
+        frappe.has_permission("Employee", "read", doc=self.employee, throw=True)
+        company = frappe.db.get_value("Employee", self.employee, "company")
+        if not company or (self.company and self.company != company):
+            frappe.throw(_("Incident company must match the employee's company."))
+        self.company = company
+        if self.offence:
+            offence = frappe.get_doc("Offence", self.offence)
+            offence.check_permission("read")
+            if offence.company and offence.company != self.company:
+                frappe.throw(_("Offence belongs to another company."))
         self.compute_occurrence_and_recommendation()
     
     def before_submit(self):
@@ -13,15 +25,18 @@ class DisciplinaryIncident(Document):
         # If final fields are empty, copy from recommended
         if not self.final_penalty_text:
             self.final_penalty_text = self.recommended_penalty_text
-        if not self.final_days_deducted and getattr(self, "recommended_days_deducted", 0):
-            self.final_days_deducted = self.recommended_days_deducted
-        if not self.final_salary_component:
+        # A final zero is a valid warning/no financial deduction. Never replace it.
+        if flt(self.final_days_deducted) < 0:
+            frappe.throw(_("Final days deducted cannot be negative."))
+        if flt(self.final_days_deducted) and not self.final_salary_component:
             self.final_salary_component = self.recommended_salary_component
+        if frappe.get_single("Discipline Settings").enable_payroll_integration and flt(self.final_days_deducted):
+            validate_deduction(self)
 
     def on_submit(self):
         settings = frappe.get_doc("Discipline Settings")
         if settings.enable_payroll_integration:
-            if self.final_days_deducted and self.final_salary_component:
+            if flt(self.final_days_deducted) > 0:
                 self.create_additional_salary()
 
     def on_cancel(self):
@@ -92,59 +107,32 @@ class DisciplinaryIncident(Document):
                 self.recommended_salary_component = settings.default_deduction_salary_component
 
     def create_additional_salary(self):
-        if self.additional_salary_ref:
-            return
-            
-        amount = 0
-        try:
-            # Try to get active salary structure assignment to compute daily rate
-            assignment = frappe.db.get_value("Salary Structure Assignment", 
-                {"employee": self.employee, "docstatus": 1}, 
-                "base",
-                order_by="from_date desc")
-            if assignment:
-                # rough daily rate
-                daily_rate = flt(assignment) / 30.0
-                amount = daily_rate * flt(self.final_days_deducted)
-        except Exception:
-            pass
+        return book_deduction(self)
 
-        try:
-            add_sal = frappe.get_doc({
-                "doctype": "Additional Salary",
-                "employee": self.employee,
-                "salary_component": self.final_salary_component,
-                "amount": amount,
-                "payroll_date": self.incident_date,
-                "company": self.company,
-                "ref_doctype": "Disciplinary Incident",
-                "ref_docname": self.name
-            })
-            if self.payroll_period:
-                add_sal.payroll_period = self.payroll_period
-            
-            add_sal.insert(ignore_permissions=True)
-            add_sal.submit()
-            
-            self.db_set("additional_salary_ref", add_sal.name)
-        except Exception as e:
-            frappe.msgprint(f"Could not create payroll deduction. Ensure HRMS is installed natively: {e}")
+    def before_cancel(self):
+        if self.additional_salary_ref:
+            require_open_payroll(self.employee, self.incident_date)
 
     def cancel_additional_salary(self):
-        if self.additional_salary_ref:
-            try:
-                add_sal = frappe.get_doc("Additional Salary", self.additional_salary_ref)
-                if add_sal.docstatus == 1:
-                    add_sal.cancel()
-                self.db_set("additional_salary_ref", None)
-            except Exception:
-                pass
+        return cancel_deduction(self)
 
 @frappe.whitelist()
 def get_recommendation(employee, offence, incident_date, docname=None):
     from frappe.utils import add_months
+    frappe.has_permission("Disciplinary Incident", "read", throw=True)
+    frappe.has_permission("Disciplinary Incident", "create" if not docname else "write", throw=True)
     if not employee or not offence or not incident_date:
         return {}
+    frappe.has_permission("Employee", "read", doc=employee, throw=True)
+    offence_doc = frappe.get_doc("Offence", offence)
+    offence_doc.check_permission("read")
+    if offence_doc.company and offence_doc.company != frappe.db.get_value("Employee", employee, "company"):
+        frappe.throw(_("Offence belongs to another company."))
+    if docname:
+        existing = frappe.get_doc("Disciplinary Incident", docname)
+        existing.check_permission("write")
+        if existing.employee != employee:
+            frappe.throw(_("Incident employee does not match this request."))
     settings = frappe.get_single("Discipline Settings")
     window_months = settings.occurrence_window_months or 12
     

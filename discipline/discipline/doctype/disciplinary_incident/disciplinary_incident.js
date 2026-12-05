@@ -29,6 +29,17 @@ frappe.ui.form.on("Disciplinary Incident", {
             };
         });
     },
+    refresh: function (frm) {
+        if (frm.doc.docstatus === 0) {
+            frm.add_custom_button(__("Apply Recommendation"), () => {
+                frm.set_value({
+                    final_penalty_text: frm.doc.recommended_penalty_text,
+                    final_days_deducted: frm.doc.recommended_days_deducted || 0,
+                    final_salary_component: frm.doc.recommended_salary_component
+                });
+            });
+        }
+    },
     employee: function (frm) {
         get_recommendation(frm);
     },
@@ -70,7 +81,10 @@ function get_recommendation(frm) {
                     if (!frm.doc.final_penalty_text) {
                         frappe.model.set_value(frm.doctype, frm.docname, "final_penalty_text", r.message.recommended_penalty_text);
                     }
-                    if (!frm.doc.final_days_deducted) {
+                    // The final amount is a decision, including zero.
+                    // Populate a new form once; never restore a cleared deduction.
+                    if (frm.is_new() && !frm.__discipline_recommendation_initialized) {
+                        frm.__discipline_recommendation_initialized = true;
                         frappe.model.set_value(frm.doctype, frm.docname, "final_days_deducted", r.message.recommended_days_deducted);
                     }
                     if (!frm.doc.final_salary_component) {

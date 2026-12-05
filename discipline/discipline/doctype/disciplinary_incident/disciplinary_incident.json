@@ -1,268 +1,269 @@
 {
-    "actions": [],
-    "allow_rename": 1,
-    "autoname": "HR-INC-.YYYY.-.#####",
-    "creation": "2026-02-21 16:26:00.404008",
-    "doctype": "DocType",
-    "editable_grid": 1,
-    "engine": "InnoDB",
-    "field_order": [
-        "sb_employee",
-        "employee",
-        "employee_name",
-        "cb_employee_1",
-        "company",
-        "department",
-        "designation",
-        "sb_incident",
-        "offence",
-        "offence_category",
-        "cb_incident_1",
-        "incident_date",
-        "reported_by",
-        "sb_incident_details",
-        "details",
-        "attachments",
-        "sb_computed",
-        "occurrence_no",
-        "recommended_penalty_text",
-        "cb_computed_1",
-        "recommended_days_deducted",
-        "recommended_salary_component",
-        "sb_final",
-        "final_penalty_text",
-        "cb_final_1",
-        "final_days_deducted",
-        "final_salary_component",
-        "sb_integration",
-        "additional_salary_ref",
-        "cb_integration_1",
-        "payroll_period",
-        "amended_from"
-    ],
-    "fields": [
-        {
-            "fieldname": "sb_employee",
-            "fieldtype": "Section Break",
-            "label": "Employee Details"
-        },
-        {
-            "fieldname": "employee",
-            "fieldtype": "Link",
-            "in_list_view": 1,
-            "label": "Employee",
-            "options": "Employee",
-            "reqd": 1
-        },
-        {
-            "fetch_from": "employee.employee_name",
-            "fieldname": "employee_name",
-            "fieldtype": "Data",
-            "in_list_view": 1,
-            "label": "Employee Name",
-            "read_only": 1
-        },
-        {
-            "fieldname": "cb_employee_1",
-            "fieldtype": "Column Break"
-        },
-        {
-            "fetch_from": "employee.company",
-            "fieldname": "company",
-            "fieldtype": "Link",
-            "label": "Company",
-            "options": "Company",
-            "read_only": 1
-        },
-        {
-            "fetch_from": "employee.department",
-            "fieldname": "department",
-            "fieldtype": "Link",
-            "label": "Department",
-            "options": "Department",
-            "read_only": 1
-        },
-        {
-            "fetch_from": "employee.designation",
-            "fieldname": "designation",
-            "fieldtype": "Data",
-            "label": "Designation",
-            "read_only": 1
-        },
-        {
-            "fieldname": "sb_incident",
-            "fieldtype": "Section Break",
-            "label": "Incident Details"
-        },
-        {
-            "fieldname": "offence",
-            "fieldtype": "Link",
-            "in_list_view": 1,
-            "label": "Offence",
-            "options": "Offence",
-            "reqd": 1
-        },
-        {
-            "fetch_from": "offence.category",
-            "fieldname": "offence_category",
-            "fieldtype": "Data",
-            "label": "Offence Category",
-            "read_only": 1
-        },
-        {
-            "fieldname": "cb_incident_1",
-            "fieldtype": "Column Break"
-        },
-        {
-            "fieldname": "incident_date",
-            "fieldtype": "Date",
-            "in_list_view": 1,
-            "label": "Incident Date",
-            "reqd": 1
-        },
-        {
-            "fieldname": "reported_by",
-            "fieldtype": "Link",
-            "label": "Reported By",
-            "options": "Employee"
-        },
-        {
-            "fieldname": "sb_incident_details",
-            "fieldtype": "Section Break",
-            "label": "Description & Evidence"
-        },
-        {
-            "fieldname": "details",
-            "fieldtype": "Text",
-            "label": "Details"
-        },
-        {
-            "fieldname": "attachments",
-            "fieldtype": "Attach",
-            "label": "Attachments"
-        },
-        {
-            "fieldname": "sb_computed",
-            "fieldtype": "Section Break",
-            "label": "Computed Recommendation"
-        },
-        {
-            "fieldname": "occurrence_no",
-            "fieldtype": "Int",
-            "label": "Occurrence No",
-            "read_only": 1
-        },
-        {
-            "fieldname": "recommended_penalty_text",
-            "fieldtype": "Small Text",
-            "label": "Recommended Penalty",
-            "read_only": 1
-        },
-        {
-            "fieldname": "cb_computed_1",
-            "fieldtype": "Column Break"
-        },
-        {
-            "fieldname": "recommended_days_deducted",
-            "fieldtype": "Float",
-            "label": "Recommended Days Deducted",
-            "read_only": 1
-        },
-        {
-            "fieldname": "recommended_salary_component",
-            "fieldtype": "Link",
-            "label": "Recommended Salary Component",
-            "options": "Salary Component",
-            "read_only": 1
-        },
-        {
-            "fieldname": "sb_final",
-            "fieldtype": "Section Break",
-            "label": "Final Decision"
-        },
-        {
-            "fieldname": "final_penalty_text",
-            "fieldtype": "Small Text",
-            "label": "Final Penalty"
-        },
-        {
-            "fieldname": "cb_final_1",
-            "fieldtype": "Column Break"
-        },
-        {
-            "fieldname": "final_days_deducted",
-            "fieldtype": "Float",
-            "label": "Final Days Deducted"
-        },
-        {
-            "fieldname": "final_salary_component",
-            "fieldtype": "Link",
-            "label": "Final Salary Component",
-            "options": "Salary Component"
-        },
-        {
-            "fieldname": "sb_integration",
-            "fieldtype": "Section Break",
-            "label": "Payroll Integration",
-            "depends_on": "eval:doc.docstatus >= 1"
-        },
-        {
-            "fieldname": "additional_salary_ref",
-            "fieldtype": "Link",
-            "label": "Additional Salary",
-            "options": "Additional Salary",
-            "read_only": 1
-        },
-        {
-            "fieldname": "cb_integration_1",
-            "fieldtype": "Column Break"
-        },
-        {
-            "fieldname": "payroll_period",
-            "fieldtype": "Link",
-            "label": "Payroll Period",
-            "options": "Payroll Period"
-        },
-        {
-            "fieldname": "amended_from",
-            "fieldtype": "Link",
-            "label": "Amended From",
-            "no_copy": 1,
-            "options": "Disciplinary Incident",
-            "print_hide": 1,
-            "read_only": 1,
-            "search_index": 1
-        }
-    ],
-    "grid_page_length": 50,
-    "index_web_pages_for_search": 1,
-    "is_submittable": 1,
-    "links": [],
-    "modified": "2026-02-21 16:26:00.404008",
-    "modified_by": "Administrator",
-    "module": "Discipline",
-    "name": "Disciplinary Incident",
-    "owner": "Administrator",
-    "permissions": [
-        {
-            "amend": 1,
-            "cancel": 1,
-            "create": 1,
-            "delete": 1,
-            "email": 1,
-            "export": 1,
-            "print": 1,
-            "read": 1,
-            "report": 1,
-            "role": "System Manager",
-            "share": 1,
-            "submit": 1,
-            "write": 1
-        }
-    ],
-    "row_format": "Dynamic",
-    "rows_threshold_for_grid_search": 20,
-    "sort_field": "modified",
-    "sort_order": "DESC",
-    "states": []
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "HR-INC-.YYYY.-.#####",
+ "creation": "2026-02-21 16:26:00.404008",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_employee",
+  "employee",
+  "employee_name",
+  "cb_employee_1",
+  "company",
+  "department",
+  "designation",
+  "sb_incident",
+  "offence",
+  "offence_category",
+  "cb_incident_1",
+  "incident_date",
+  "reported_by",
+  "sb_incident_details",
+  "details",
+  "attachments",
+  "sb_computed",
+  "occurrence_no",
+  "recommended_penalty_text",
+  "cb_computed_1",
+  "recommended_days_deducted",
+  "recommended_salary_component",
+  "sb_final",
+  "final_penalty_text",
+  "cb_final_1",
+  "final_days_deducted",
+  "final_salary_component",
+  "sb_integration",
+  "additional_salary_ref",
+  "cb_integration_1",
+  "payroll_period",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_employee",
+   "fieldtype": "Section Break",
+   "label": "Employee Details"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Employee",
+   "options": "Employee",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "employee.employee_name",
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Employee Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_employee_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fetch_from": "employee.company",
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.department",
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Department",
+   "read_only": 1
+  },
+  {
+   "fetch_from": "employee.designation",
+   "fieldname": "designation",
+   "fieldtype": "Data",
+   "label": "Designation",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_incident",
+   "fieldtype": "Section Break",
+   "label": "Incident Details"
+  },
+  {
+   "fieldname": "offence",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Offence",
+   "options": "Offence",
+   "reqd": 1
+  },
+  {
+   "fetch_from": "offence.category",
+   "fieldname": "offence_category",
+   "fieldtype": "Data",
+   "label": "Offence Category",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_incident_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "incident_date",
+   "fieldtype": "Date",
+   "in_list_view": 1,
+   "label": "Incident Date",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reported_by",
+   "fieldtype": "Link",
+   "label": "Reported By",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "sb_incident_details",
+   "fieldtype": "Section Break",
+   "label": "Description & Evidence"
+  },
+  {
+   "fieldname": "details",
+   "fieldtype": "Text",
+   "label": "Details"
+  },
+  {
+   "fieldname": "attachments",
+   "fieldtype": "Attach",
+   "label": "Attachments"
+  },
+  {
+   "fieldname": "sb_computed",
+   "fieldtype": "Section Break",
+   "label": "Computed Recommendation"
+  },
+  {
+   "fieldname": "occurrence_no",
+   "fieldtype": "Int",
+   "label": "Occurrence No",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recommended_penalty_text",
+   "fieldtype": "Small Text",
+   "label": "Recommended Penalty",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_computed_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "recommended_days_deducted",
+   "fieldtype": "Float",
+   "label": "Recommended Days Deducted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recommended_salary_component",
+   "fieldtype": "Link",
+   "label": "Recommended Salary Component",
+   "options": "Salary Component",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_final",
+   "fieldtype": "Section Break",
+   "label": "Final Decision"
+  },
+  {
+   "fieldname": "final_penalty_text",
+   "fieldtype": "Small Text",
+   "label": "Final Penalty"
+  },
+  {
+   "fieldname": "cb_final_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "final_days_deducted",
+   "fieldtype": "Float",
+   "label": "Final Days Deducted"
+  },
+  {
+   "fieldname": "final_salary_component",
+   "fieldtype": "Link",
+   "label": "Final Salary Component",
+   "options": "Salary Component"
+  },
+  {
+   "fieldname": "sb_integration",
+   "fieldtype": "Section Break",
+   "label": "Payroll Integration",
+   "depends_on": "eval:doc.docstatus >= 1"
+  },
+  {
+   "fieldname": "additional_salary_ref",
+   "fieldtype": "Link",
+   "label": "Additional Salary",
+   "options": "Additional Salary",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_integration_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payroll_period",
+   "fieldtype": "Link",
+   "label": "Payroll Period",
+   "options": "Payroll Period"
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "no_copy": 1,
+   "options": "Disciplinary Incident",
+   "print_hide": 1,
+   "read_only": 1,
+   "search_index": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "is_submittable": 1,
+ "links": [],
+ "modified": "2026-12-05 02:29:00.000000",
+ "modified_by": "Administrator",
+ "module": "Discipline",
+ "name": "Disciplinary Incident",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "amend": 1,
+   "cancel": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "submit": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
 }

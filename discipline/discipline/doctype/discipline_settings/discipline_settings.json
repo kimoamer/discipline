@@ -15,7 +15,8 @@
   "enable_payroll_integration",
   "default_deduction_salary_component",
   "cb_payroll_1",
-  "require_payroll_period_selection"
+  "require_payroll_period_selection",
+  "deduction_days_divisor"
  ],
  "fields": [
   {
@@ -79,13 +80,21 @@
    "label": "Require Payroll Period Selection",
    "depends_on": "eval:doc.enable_payroll_integration",
    "description": "Force users to select a payroll period on incidents instead of using the incident date."
+  },
+  {
+   "fieldname": "deduction_days_divisor",
+   "fieldtype": "Float",
+   "label": "Daily Deduction Divisor",
+   "default": "30",
+   "description": "Company-approved base salary divisor for disciplinary deductions. Review before enabling payroll integration.",
+   "depends_on": "eval:doc.enable_payroll_integration"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "issingle": 1,
  "links": [],
- "modified": "2026-02-21 16:26:00.149693",
+ "modified": "2026-12-05 02:29:00.000000",
  "modified_by": "Administrator",
  "module": "Discipline",
  "name": "Discipline Settings",
