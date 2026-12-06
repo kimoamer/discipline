@@ -10,3 +10,4 @@ jobs:
           python-version: '3.11'
       - run: python -m compileall -q discipline
       - run: python discipline/tests/unit_payroll_check.py
+      - run: python discipline/tests/unit_case_scope_check.py

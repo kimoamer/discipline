@@ -1,28 +1,30 @@
 import frappe
+from frappe import _
 from frappe.model.document import Document
+from discipline.case_scope import scope_case, read_reference, check_reference, grievance_subject, employee_company
 
 
 class DisciplinaryInvestigation(Document):
     def validate(self):
         self.validate_reference()
+        scope_case(self, self.employee, self.investigator)
         self.validate_employee_matches_reference()
+        if self.investigator == self.employee:
+            frappe.throw(_("The subject cannot investigate their own case."))
+        if self.status == "Completed" and not self.findings:
+            frappe.throw(_("Record the investigation findings before completing the case."))
 
     def validate_reference(self):
         if not self.incident_ref and not self.grievance_ref:
-            frappe.throw("At least one of Disciplinary Incident or Disciplinary Grievance must be linked.")
+            frappe.throw(_("At least one of Disciplinary Incident or Disciplinary Grievance must be linked."))
 
     def validate_employee_matches_reference(self):
         if self.incident_ref:
-            inc_employee = frappe.db.get_value("Disciplinary Incident", self.incident_ref, "employee")
-            if inc_employee and self.employee != inc_employee:
-                frappe.throw(
-                    f"Employee {self.employee} does not match the employee "
-                    f"{inc_employee} on incident {self.incident_ref}."
-                )
+            incident = read_reference("Disciplinary Incident", self.incident_ref)
+            check_reference(self, incident, incident.employee)
         if self.grievance_ref:
-            grv_employee = frappe.db.get_value("Disciplinary Grievance", self.grievance_ref, "employee")
-            if grv_employee and self.employee != grv_employee:
-                frappe.throw(
-                    f"Employee {self.employee} does not match the employee "
-                    f"{grv_employee} on grievance {self.grievance_ref}."
-                )
+            grievance = read_reference("Disciplinary Grievance", self.grievance_ref)
+            check_reference(self, grievance, grievance_subject(grievance))
+            employee_company(grievance.employee, self.company)
+            if self.investigator == grievance.employee:
+                frappe.throw(_("The grievance filer cannot investigate their own case."))

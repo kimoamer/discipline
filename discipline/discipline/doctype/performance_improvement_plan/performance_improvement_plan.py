@@ -1,10 +1,12 @@
 import frappe
 from frappe.model.document import Document
 from frappe.utils import getdate
+from discipline.case_scope import scope_case, read_reference, check_reference
 
 
 class PerformanceImprovementPlan(Document):
     def validate(self):
+        scope_case(self, self.employee, self.manager)
         self.validate_dates()
         self.validate_employee_matches_incident()
 
@@ -15,11 +17,5 @@ class PerformanceImprovementPlan(Document):
 
     def validate_employee_matches_incident(self):
         if self.disciplinary_incident:
-            inc_employee = frappe.db.get_value(
-                "Disciplinary Incident", self.disciplinary_incident, "employee"
-            )
-            if inc_employee and self.employee != inc_employee:
-                frappe.throw(
-                    f"Employee {self.employee} does not match the employee "
-                    f"{inc_employee} on incident {self.disciplinary_incident}."
-                )
+            incident = read_reference("Disciplinary Incident", self.disciplinary_incident)
+            check_reference(self, incident, incident.employee)

@@ -15,6 +15,7 @@
   "company",
   "department",
   "sb_grievance",
+  "employee_grievance",
   "grievance_date",
   "status",
   "cb_grievance_1",
@@ -119,12 +120,20 @@
    "fieldtype": "Text Editor",
    "label": "Description",
    "reqd": 1
+  },
+  {
+   "fieldname": "employee_grievance",
+   "fieldtype": "Link",
+   "label": "Original Employee Grievance",
+   "options": "Employee Grievance",
+   "no_copy": 1,
+   "description": "Optional link to the original HRMS grievance. Do not recreate the original intake."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-02-26 14:13:51.051109",
+ "modified": "2026-12-06 11:30:00.000000",
  "modified_by": "Administrator",
  "module": "Discipline",
  "name": "Disciplinary Grievance",

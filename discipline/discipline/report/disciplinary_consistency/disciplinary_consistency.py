@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe.utils import flt
 
 def execute(filters=None):
     if not filters:
@@ -75,46 +76,23 @@ def get_columns():
     ]
 
 def get_data(filters):
-    conditions = get_conditions(filters)
-    
-    data = frappe.db.sql(f"""
-        SELECT
-            di.name,
-            di.employee,
-            e.employee_name,
-            di.offence,
-            di.incident_date,
-            di.occurrence_no,
-            di.recommended_days_deducted,
-            di.final_days_deducted,
-            (di.final_days_deducted - di.recommended_days_deducted) as difference
-        FROM
-            `tabDisciplinary Incident` di
-        LEFT JOIN `tabEmployee` e ON di.employee = e.name
-        WHERE
-            di.docstatus = 1
-            {conditions}
-        ORDER BY
-            di.incident_date desc, di.offence
-    """, filters, as_dict=1)
-    
-    return data
-
-def get_conditions(filters):
-    conditions = []
-    
-    if filters.get("company"):
-        conditions.append("AND di.company = %(company)s")
-    if filters.get("employee"):
-        conditions.append("AND di.employee = %(employee)s")
-    if filters.get("offence"):
-        conditions.append("AND di.offence = %(offence)s")
+    conditions = [["docstatus", "=", 1]]
+    for field in ("company", "employee", "offence"):
+        if filters.get(field):
+            conditions.append([field, "=", filters[field]])
     if filters.get("from_date"):
-        conditions.append("AND di.incident_date >= %(from_date)s")
+        conditions.append(["incident_date", ">=", filters["from_date"]])
     if filters.get("to_date"):
-        conditions.append("AND di.incident_date <= %(to_date)s")
-        
-    return " ".join(conditions)
+        conditions.append(["incident_date", "<=", filters["to_date"]])
+    data = frappe.get_list(
+        "Disciplinary Incident", filters=conditions,
+        fields=["name", "employee", "employee_name", "offence", "incident_date",
+                "occurrence_no", "recommended_days_deducted", "final_days_deducted"],
+        order_by="incident_date desc, offence", limit_page_length=0,
+    )
+    for row in data:
+        row["difference"] = flt(row.get("final_days_deducted")) - flt(row.get("recommended_days_deducted"))
+    return data
 
 def get_chart(data):
     if not data:

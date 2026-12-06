@@ -1,0 +1,3 @@
+# Case review boundaries
+
+Formal grievance may link an existing HRMS Employee Grievance. Investigation subject is the named accused employee, not the filer. Related employees and references must be readable and in the same company; cross-company and historical-transfer exceptions require manual review. Independent investigator/reviewer required, and decisions need evidence. An appeal records a financial review comment, never silently reverses Additional Salary. Consistency report respects native list permissions. Existing roles unchanged; live role matrix, case migration, financial correction, independent same-day offences and configurable cumulative caps remain release gates.
