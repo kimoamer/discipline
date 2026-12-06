@@ -16,7 +16,8 @@
   "default_deduction_salary_component",
   "cb_payroll_1",
   "require_payroll_period_selection",
-  "deduction_days_divisor"
+  "deduction_days_divisor",
+  "max_disciplinary_days_per_month"
  ],
  "fields": [
   {
@@ -88,6 +89,14 @@
    "default": "30",
    "description": "Company-approved base salary divisor for disciplinary deductions. Review before enabling payroll integration.",
    "depends_on": "eval:doc.enable_payroll_integration"
+  },
+  {
+   "fieldname": "max_disciplinary_days_per_month",
+   "fieldtype": "Float",
+   "label": "Approved Discipline Days per Calendar Month",
+   "default": "0",
+   "non_negative": 1,
+   "description": "Optional company/employee monthly limit for approved disciplinary days (manual and integrated). 0 disables it. This site-wide setting is not a statutory rate and does not combine attendance penalties; enable only after confirming the applicable policy."
   }
  ],
  "grid_page_length": 50,

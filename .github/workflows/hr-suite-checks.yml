@@ -11,3 +11,4 @@ jobs:
       - run: python -m compileall -q discipline
       - run: python discipline/tests/unit_payroll_check.py
       - run: python discipline/tests/unit_case_scope_check.py
+      - run: node --check discipline/discipline/doctype/disciplinary_appeal/disciplinary_appeal.js

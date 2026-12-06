@@ -91,6 +91,26 @@ class Checks(unittest.TestCase):
         self.assertTrue(f.db.get_value.call_args.kwargs["for_update"])
         f.get_doc.assert_not_called()
 
+    def test_optional_monthly_limit_checks_other_approved_decisions(self):
+        f.get_single.return_value.max_disciplinary_days_per_month = 2
+        f.db.get_values.return_value = [types.SimpleNamespace(final_days_deducted=1.5)]
+        with self.assertRaises(ValueError):
+            payroll.validate_monthly_cap(self.inc, for_update=True)
+        filters = f.db.get_values.call_args.args[1]
+        self.assertEqual(filters["company"], "A")
+        self.assertEqual(filters["name"], ["!=", "INC"])
+        self.assertEqual(filters["incident_date"][1], [dt.date(2026, 11, 1), dt.date(2026, 11, 30)])
+        self.assertTrue(f.db.get_values.call_args.kwargs["for_update"])
+
+    def test_monthly_limit_exact_and_disabled(self):
+        f.get_single.return_value.max_disciplinary_days_per_month = 2
+        f.db.get_values.return_value = [types.SimpleNamespace(final_days_deducted=1)]
+        payroll.validate_monthly_cap(self.inc, for_update=True)
+        f.db.get_values.reset_mock()
+        f.get_single.return_value.max_disciplinary_days_per_month = 0
+        payroll.validate_monthly_cap(self.inc)
+        f.db.get_values.assert_not_called()
+
     def test_zero_final_decision_not_replaced(self):
         p = ROOT / "discipline/doctype/disciplinary_incident/disciplinary_incident.py"
         node = ast.parse(p.read_text())

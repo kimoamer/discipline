@@ -3,6 +3,8 @@
 Attendance policy remains HRIS-owned. Overlap requires explicit HR resolution;
 this service does not reclassify an attendance event as a behavioral offence.
 """
+from calendar import monthrange
+
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate
@@ -75,6 +77,31 @@ def validate_deduction(incident, *, for_update=False):
     return amount
 
 
+def validate_monthly_cap(incident, *, for_update=False):
+    """Optional limit for approved discipline days, not a statutory cap.
+
+    Include manual and integrated decisions. Never add HRIS penalty days:
+    they can have different wage bases and different attendance periods.
+    """
+    cap = flt(getattr(frappe.get_single("Discipline Settings"), "max_disciplinary_days_per_month", 0))
+    days = flt(incident.final_days_deducted)
+    if days <= 0 or not cap:
+        return
+    if cap < 0:
+        frappe.throw(_("The disciplinary monthly limit cannot be negative."))
+    day = getdate(incident.incident_date)
+    start = day.replace(day=1)
+    end = day.replace(day=monthrange(day.year, day.month)[1])
+    rows = frappe.db.get_values("Disciplinary Incident", {
+        "company": incident.company, "employee": incident.employee, "docstatus": 1,
+        "name": ["!=", incident.name], "incident_date": ["between", [start, end]],
+        "final_days_deducted": [">", 0],
+    }, ["name", "final_days_deducted"], as_dict=True, for_update=for_update)
+    used = sum(flt(row.final_days_deducted) for row in rows)
+    if flt(used + days, 6) > flt(cap, 6):
+        frappe.throw(_("Approved disciplinary days ({0}) would exceed the configured monthly limit ({1}). Review the decision before submitting.").format(flt(used + days, 6), cap))
+
+
 def _lock_employee(incident):
     employee = frappe.db.get_value("Employee", incident.employee,
         ["name", "company"], as_dict=True, for_update=True)
@@ -92,6 +119,7 @@ def book_deduction(incident):
         as_dict=True, for_update=True)
     if len(existing) > 1:
         frappe.throw(_("Multiple payroll entries reference this incident. Resolve before proceeding."))
+    validate_monthly_cap(incident, for_update=True)
     amount = validate_deduction(incident, for_update=True)
     if existing:
         row = existing[0]

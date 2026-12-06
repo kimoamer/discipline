@@ -1,6 +1,6 @@
 import frappe
 from frappe import _
-from discipline.payroll import validate_deduction, require_open_payroll, book_deduction, cancel_deduction
+from discipline.payroll import validate_deduction, require_open_payroll, book_deduction, cancel_deduction, validate_monthly_cap, _lock_employee
 from frappe.model.document import Document
 from frappe.utils import add_months, getdate, flt
 
@@ -20,7 +20,12 @@ class DisciplinaryIncident(Document):
         self.compute_occurrence_and_recommendation()
     
     def before_submit(self):
+        # Coordinate approved decisions and cap checks even when automatic
+        # payroll is disabled; a draft validation alone cannot serialize them.
+        _lock_employee(self)
+        self.check_duplicate(for_update=True)
         self.compute_occurrence_and_recommendation()
+        validate_monthly_cap(self, for_update=True)
         
         # If final fields are empty, copy from recommended
         if not self.final_penalty_text:
@@ -42,7 +47,7 @@ class DisciplinaryIncident(Document):
     def on_cancel(self):
         self.cancel_additional_salary()
 
-    def check_duplicate(self):
+    def check_duplicate(self, *, for_update=False):
         settings = frappe.get_single("Discipline Settings")
         if settings.block_duplicates_same_day:
             existing = frappe.db.get_value("Disciplinary Incident", {
@@ -51,7 +56,7 @@ class DisciplinaryIncident(Document):
                 "incident_date": self.incident_date,
                 "name": ("!=", self.name),
                 "docstatus": ("!=", 2)
-            })
+            }, "name", for_update=for_update)
             if existing:
                 frappe.throw(f"A Disciplinary Incident already exists for the same employee and offence on this date ({existing}).")
 
